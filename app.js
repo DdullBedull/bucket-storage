@@ -65,6 +65,20 @@ async function removeItem(item) {
   await runDelete('items', t => ids.forEach(id => t.objectStore('items').delete(id)));
 }
 
+async function renameItem(item, newName) {
+  const all = await getItems(state.bucket);
+  const oldPrefix = item.path + item.name + '/';
+  const newPrefix = item.path + newName + '/';
+  await runDelete('items', t => {
+    const s = t.objectStore('items');
+    s.put({ ...item, name: newName });
+    if (item.type === 'folder') {
+      all.filter(i => i.path.startsWith(oldPrefix))
+        .forEach(i => s.put({ ...i, path: newPrefix + i.path.slice(oldPrefix.length) }));
+    }
+  });
+}
+
 async function seed() {
   if ((await getBuckets()).length) return;
   for (const [name, folders] of Object.entries(DEFAULTS)) {
@@ -129,7 +143,7 @@ async function renderMain() {
       <span class="loc">${esc(state.bucket + '/' + i.path)}</span>
       <span class="size">${isF ? '-' : fmt(i.size)}</span>
       <span class="date">${new Date(i.created).toLocaleDateString('id-ID')}</span>
-      <span>${isF ? '' : '<button class="link" data-act="download">Unduh</button>'}<button class="link del" data-act="delete">Hapus</button></span>
+      <span><button class="link" data-act="rename">Ubah nama</button>${isF ? '' : '<button class="link" data-act="download">Unduh</button>'}<button class="link del" data-act="delete">Hapus</button></span>
     </div>`;
   }).join('');
   $('content').innerHTML = head + rows;
@@ -223,9 +237,22 @@ $('content').onclick = async e => {
   } else if (act === 'download') {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(item.blob); a.download = item.name; a.click(); return;
-  } else if (act === 'delete') {
+    } else if (act === 'delete') {
     if (!confirm(`Hapus "${item.name}"?`)) return;
     await removeItem(item);
+  } else if (act === 'rename') {
+    let name = prompt('Nama baru:', item.name);
+    if (name === null) return;
+    name = name.trim();
+    if (item.type === 'folder') name = name.replace(/\s+/g, '_');
+    if (!name || name.includes('/')) return alert('Nama tidak valid.');
+    if (name === item.name) return;
+    if (item.type === 'file' && !ALLOWED.includes(name.split('.').pop().toLowerCase())) {
+      return alert('Ekstensi harus tetap format yang didukung: ' + ALLOWED.join(', '));
+    }
+    const all = await getItems(state.bucket);
+    if (all.some(i => i.path === item.path && i.name === name && i.id !== item.id)) return alert('Nama sudah dipakai.');
+    await renameItem(item, name);
   }
   refresh();
 };
