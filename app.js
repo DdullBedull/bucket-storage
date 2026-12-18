@@ -1,7 +1,7 @@
 // ===== IndexedDB =====
 let db;
 const state = { bucket: null, path: '', query: '' };
-const ALLOWED = ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg'];
+const ALLOWED = ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'mp4', 'webm'];
 
 const DEFAULTS = {
   'bucket-akademik': ['Data_Mahasiswa', 'Data_Nilai', 'Kartu_Rencana_Studi', 'Transkrip_Nilai'],
@@ -149,7 +149,7 @@ async function uploadFiles(fileList) {
     if (!ALLOWED.includes(ext)) { rejected.push(f.name); continue; }
     await addItem({ bucket: state.bucket, path: state.path, name: f.name, type: 'file', size: f.size, mime: f.type, blob: f, created: Date.now() });
   }
-  if (rejected.length) alert('Format tidak didukung (hanya PDF, DOCX, XLSX, JPG):\n' + rejected.join('\n'));
+  if (rejected.length) alert('Format tidak didukung (hanya PDF, DOCX, XLSX, JPG, MP4, WEBM):\n' + rejected.join('\n'));
   refresh();
 }
 
